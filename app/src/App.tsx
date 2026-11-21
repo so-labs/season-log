@@ -27,7 +27,6 @@ const CLOUD_PROVIDERS: CloudProvider[] = [googleDriveProvider];
 
 const CATEGORIES = ['アニメ', '漫画', '映画', 'ドラマ', '小説', '書籍', 'ゲーム', '音楽', 'その他'];
 const UNITS = ['話', '巻', '冊', '章', 'ページ', '本', '曲', '期', 'ステージ', '時間', '分', '%', 'その他'];
-const PREVIEW_ROWS = 100;
 
 interface Loaded {
   works: Work[];
@@ -579,6 +578,11 @@ export default function App() {
 
   const storedStats = useMemo(() => statsOf(stored), [stored]);
   const loadedStats = useMemo(() => (loaded ? statsOf(loaded.works) : null), [loaded]);
+  // 保存方法を選ぶ前に、IDで照合した場合の内訳（追加／更新／変更なし）を出すための事前計算。
+  const mergePlan = useMemo(
+    () => (loaded && stored.length > 0 ? planImport(stored, loaded.works, 'merge') : null),
+    [loaded, stored],
+  );
   // 発行中の引き継ぎコードの残り秒数（表示用）。
   const handoverRemainingSec = issuedHandover
     ? Math.max(0, Math.floor((new Date(issuedHandover.expiresAt).getTime() - handoverNow) / 1000))
@@ -887,11 +891,8 @@ export default function App() {
     if (!loaded) return;
     const plan: ImportPlan = planImport(stored, loaded.works, mode);
     await applyImport(plan, mode);
-    setSavedNote(
-      mode === 'replace'
-        ? `保存しました: 全${plan.added}件を入れ替えました`
-        : `保存しました: 追加 ${plan.added}件 / 更新 ${plan.updated}件 / 変更なし ${plan.unchanged}件`,
-    );
+    // 内訳（追加／更新／変更なし）は保存前の確認欄に出すので、ここでは完了だけを知らせる。
+    setSavedNote(mode === 'replace' ? '保存しました: すべて入れ替えました' : '保存しました');
     if (loadedFromCloud) {
       // クラウドから読み込んだ分は、その時点のクラウドの状態を把握済みとして記録する。
       const now = new Date().toISOString();
@@ -1387,6 +1388,12 @@ export default function App() {
                 形式: {loaded.format === 'new' ? 'CSV' : 'JSONバックアップ'} / {loadedStats.total}件<br />
                 お気に入り {loadedStats.favorite} / 完結 {loadedStats.completed} / アダルト {loadedStats.adult} / 非表示 {loadedStats.hidden} / 日付あり {loadedStats.withDate} / 進捗が小数 {loadedStats.decimal}
               </p>
+              {mergePlan && (
+                <p>
+                  IDで照合した場合: 追加 {mergePlan.added}件 / 更新 {mergePlan.updated}件 / 変更なし {mergePlan.unchanged}件<br />
+                  すべて入れ替えた場合: 現在の {stored.length}件 がファイルの {loadedStats.total}件 になります
+                </p>
+              )}
               <div className="panelRow">
                 {stored.length === 0 && (
                   <button className="btn btnPrimary" onClick={() => void saveImport('replace')}>この内容で保存する</button>
@@ -1399,12 +1406,6 @@ export default function App() {
                 )}
                 <button className="btn" onClick={() => { setLoaded(null); if (loadedFromCloud) setCloudNote(null); setLoadedFromCloud(null); setHandoverNote(null); }}>保存しない</button>
               </div>
-              <ul className="previewList">
-                {loaded.works.slice(0, PREVIEW_ROWS).map(w => (
-                  <li key={w.id}><span className="previewTitle">{w.title}</span><span className="previewMeta">{formatX10(w.progressX10)} / {w.maxX10 === null ? '—' : formatX10(w.maxX10)} {w.unit}</span></li>
-                ))}
-              </ul>
-              {loaded.works.length > PREVIEW_ROWS && <p className="note">…ほか {loaded.works.length - PREVIEW_ROWS} 件（プレビューは先頭{PREVIEW_ROWS}件のみ）</p>}
             </div>
           )}
           {appVersion && <p className="versionLine">Ver {appVersion}</p>}

@@ -451,30 +451,6 @@ body {
   padding-top: 10px;
 }
 
-.previewList {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-}
-
-.previewList li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 13px;
-}
-
-.previewTitle {
-  overflow-wrap: anywhere;
-}
-
-.previewMeta {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
 .note {
   color: var(--muted);
   font-size: 13px;
