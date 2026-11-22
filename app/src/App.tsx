@@ -501,6 +501,17 @@ export default function App() {
   const [redeemCode, setRedeemCode] = useState('');
   const [handoverNow, setHandoverNow] = useState(() => Date.now());
   const handoverNoteTimer = useRef<number | null>(null);
+  const savedNoteTimer = useRef<number | null>(null);
+
+  // ホームに出る完了報告（保存しました等）も、一定時間で自動的に消す。
+  // タイマーが発火した時点で別の文に差し替わっていたら、そちらは消さない。
+  function showSavedNote(text: string) {
+    setSavedNote(text);
+    if (savedNoteTimer.current !== null) window.clearTimeout(savedNoteTimer.current);
+    savedNoteTimer.current = window.setTimeout(() => {
+      setSavedNote(current => (current === text ? null : current));
+    }, 8000);
+  }
 
   // 完了報告の案内文（取り消し・コピーなど）は、一定時間で自動的に消す。
   // 「取り込み待ち」のような次の操作を促す案内文は対象にしない。
@@ -892,7 +903,7 @@ export default function App() {
     const plan: ImportPlan = planImport(stored, loaded.works, mode);
     await applyImport(plan, mode);
     // 内訳（追加／更新／変更なし）は保存前の確認欄に出すので、ここでは完了だけを知らせる。
-    setSavedNote(mode === 'replace' ? '保存しました: すべて入れ替えました' : '保存しました');
+    showSavedNote(mode === 'replace' ? '保存しました: すべて入れ替えました' : '保存しました');
     if (loadedFromCloud) {
       // クラウドから読み込んだ分は、その時点のクラウドの状態を把握済みとして記録する。
       const now = new Date().toISOString();
@@ -1076,7 +1087,7 @@ export default function App() {
     setConfirmingClear(false);
     setShowSettings(false);
     await clearAllData();
-    setSavedNote('保存済みデータをすべて削除しました');
+    showSavedNote('保存済みデータをすべて削除しました');
   }
 
   // ----- ライブラリ操作（いずれも取り消し用スナップショットを保持し、確認ダイアログは出さない） -----
