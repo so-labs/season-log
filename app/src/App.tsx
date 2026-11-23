@@ -503,7 +503,7 @@ export default function App() {
   const handoverNoteTimer = useRef<number | null>(null);
   const savedNoteTimer = useRef<number | null>(null);
 
-  // ホームに出る完了報告（保存しました等）も、一定時間で自動的に消す。
+  // ホームに出る完了報告（取り込みました等）も、一定時間で自動的に消す。
   // タイマーが発火した時点で別の文に差し替わっていたら、そちらは消さない。
   function showSavedNote(text: string) {
     setSavedNote(text);
@@ -903,7 +903,7 @@ export default function App() {
     const plan: ImportPlan = planImport(stored, loaded.works, mode);
     await applyImport(plan, mode);
     // 内訳（追加／更新／変更なし）は保存前の確認欄に出すので、ここでは完了だけを知らせる。
-    showSavedNote(mode === 'replace' ? '保存しました: すべて入れ替えました' : '保存しました');
+    showSavedNote(mode === 'replace' ? '取り込みました: すべて入れ替えました' : '取り込みました');
     if (loadedFromCloud) {
       // クラウドから読み込んだ分は、その時点のクラウドの状態を把握済みとして記録する。
       const now = new Date().toISOString();
