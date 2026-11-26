@@ -138,6 +138,11 @@ body {
   align-items: center;
 }
 
+/* ヘッダーのクラウド保存ボタン（接続時のみ表示） */
+.cloudSaveBtn {
+  white-space: nowrap;
+}
+
 /* 設定ボタン（右上） — 他ツールと同じパターン */
 .settingsBtn {
   width: 40px;

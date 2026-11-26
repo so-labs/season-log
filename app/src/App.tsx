@@ -486,6 +486,10 @@ export default function App() {
   const [cloudConnected, setCloudConnected] = useState(false);
   const [cloudBusy, setCloudBusy] = useState<string | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
+  // ヘッダーの保存ボタンから保存したときの失敗は、設定を開かなくても分かるようホームにも出す。
+  const [cloudHomeError, setCloudHomeError] = useState<string | null>(null);
+  // 上書き確認ダイアログがヘッダー側の保存から開かれたかどうか（確認後の保存でもホームへ結果を出すため）。
+  const [cloudOverwriteFromHeader, setCloudOverwriteFromHeader] = useState(false);
   const [cloudNote, setCloudNote] = useState<string | null>(null);
   const [cloudLastSynced, setCloudLastSynced] = useState(() => getCloudLastSyncedAt());
   const [cloudRemoteMeta, setCloudRemoteMeta] = useState<CloudRemoteMeta | null>(null);
@@ -528,6 +532,11 @@ export default function App() {
   // （作品データや条件の記憶）を自動で消してしまわないよう、永続化を要求する。
   useEffect(() => {
     if (navigator.storage?.persist) void navigator.storage.persist();
+  }, []);
+
+  // 起動時点で接続済み（トークンが有効）なら、ヘッダーの保存ボタンを出すために接続状態を復元する。
+  useEffect(() => {
+    if (activeCloudProvider?.isConnected()) setCloudConnected(true);
   }, []);
 
   // QRコード（コード入りのURL）をスマホのカメラで読み取って開いた場合:
@@ -961,11 +970,12 @@ export default function App() {
     setCloudConnected(true);
   }
 
-  async function handleCloudSave(force: boolean) {
+  async function handleCloudSave(force: boolean, fromHeader = false) {
     const provider = activeCloudProvider;
     if (!provider) return;
     setCloudError(null);
     setCloudNote(null);
+    if (fromHeader) setCloudHomeError(null);
     setCloudBusy('クラウドを確認しています…');
     try {
       await ensureCloudConnected(provider);
@@ -974,6 +984,7 @@ export default function App() {
       if (!force && meta && meta.updatedAt !== getCloudRemoteUpdatedAt()) {
         // この端末が把握している版とクラウドの実物が違う＝他の端末で
         // 更新された可能性があるため、上書き前に確認する。
+        setCloudOverwriteFromHeader(fromHeader);
         setConfirmingCloudOverwrite(true);
         return;
       }
@@ -984,9 +995,14 @@ export default function App() {
       setCloudLastSyncedAt(now);
       setCloudLastSynced(now);
       setCloudRemoteMeta(saved);
-      setCloudNote(`${provider.label}に保存しました（${formatCloudDateTime(saved.updatedAt)}）。`);
+      const note = `${provider.label}に保存しました（${formatCloudDateTime(saved.updatedAt)}）。`;
+      setCloudNote(note);
+      // ヘッダーから保存した場合は、設定を開かなくても完了が分かるようホームにも出す。
+      if (fromHeader) showSavedNote(note);
     } catch (e) {
-      setCloudError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setCloudError(message);
+      if (fromHeader) setCloudHomeError(message);
     } finally {
       setCloudBusy(null);
     }
@@ -1225,6 +1241,9 @@ export default function App() {
           </div>
         </div>
         <div className="headerActions">
+          {cloudConnected && activeCloudProvider && (
+            <button className="btn cloudSaveBtn" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false, true)}>クラウドへ保存</button>
+          )}
           <button className="btn btnPrimary addBtn" onClick={() => setEditing({ mode: 'new' })}>＋ 新規登録</button>
           <button className="settingsBtn" onClick={() => { setSettingsTab('general'); setShowSettings(true); }} aria-label="設定を開く" title="設定">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -1443,6 +1462,7 @@ export default function App() {
       )}
 
       {savedNote && <p className="ok banner">{savedNote}</p>}
+      {cloudHomeError && <p className="error" role="alert">{cloudHomeError}</p>}
 
       {summaryLine}
 
@@ -1531,8 +1551,8 @@ export default function App() {
           title="クラウド保存の確認"
           message={`クラウド上の同期ファイルは、この端末が最後に把握した状態より新しくなっています（${cloudRemoteMeta ? formatCloudDateTime(cloudRemoteMeta.updatedAt) : ''} 更新）。他の端末で更新された内容が、上書きで消える可能性があります。この端末の内容で上書きしますか？`}
           confirmLabel="上書きして保存する"
-          onConfirm={() => { setConfirmingCloudOverwrite(false); void handleCloudSave(true); }}
-          onCancel={() => setConfirmingCloudOverwrite(false)}
+          onConfirm={() => { setConfirmingCloudOverwrite(false); void handleCloudSave(true, cloudOverwriteFromHeader); }}
+          onCancel={() => { setConfirmingCloudOverwrite(false); setCloudOverwriteFromHeader(false); }}
         />
       )}
 
