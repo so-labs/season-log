@@ -165,8 +165,16 @@ function Modal({ title, onClose, wide, children }: {
       }
     };
   }, [onClose]);
+  // モーダル内で押し始めて外で離したクリックは、ブラウザの仕様で
+  // オーバーレイへのクリックとして届いてしまう。閉じるのは、押し始めも
+  // オーバーレイ自身だった場合だけにする。
+  const pressStartedOnOverlay = useRef(false);
   return (
-    <div className="modalOverlay" onClick={onClose}>
+    <div
+      className="modalOverlay"
+      onPointerDown={e => { pressStartedOnOverlay.current = e.target === e.currentTarget; }}
+      onClick={e => { if (pressStartedOnOverlay.current && e.target === e.currentTarget) onClose(); }}
+    >
       <div className={`modal${wide ? ' settingsModal' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="modalHead">
           <h3 className="modalTitle">{title}</h3>
@@ -990,7 +998,7 @@ export default function App() {
     setCloudLastSynced(null);
     setLoadedFromCloud(null);
     setCloudError(null);
-    setCloudNote('クラウド同期の接続を解除しました（このアプリで使わなくしただけです）。クラウド上のファイルは消えておらず、繋ぎ直すとそのまま使えます。');
+    setCloudNote('クラウド同期の接続を解除しました。クラウド上のファイルは残っています。');
   }
 
   // 保存・読み込み・コピーの共通前処理: 接続が切れていたら繋ぎ直す。
@@ -1350,7 +1358,7 @@ export default function App() {
           {settingsTab === 'data' && (
             <section className="settingsSection">
               <h3>ファイルを取り込む</h3>
-              <p className="note">本アプリが出力したCSV、またはJSONバックアップを取り込めます。</p>
+              <p className="note">本アプリが出力したバックアップ（CSV/JSON）を取り込めます。</p>
               <div className="panelRow">
                 <input
                   type="file"
@@ -1399,14 +1407,14 @@ export default function App() {
                 <button className="btn" onClick={() => download('season-log.json', worksToJson(stored), 'application/json')} disabled={stored.length === 0}>JSONをダウンロード</button>
                 <button className="btn danger" onClick={() => setConfirmingClear(true)} disabled={stored.length === 0}>全データ削除</button>
               </div>
-              <p className="note">データはこのブラウザに保存されています（IndexedDB）。ブラウザのデータ削除で消えてしまうことがあるため、定期的なバックアップをおすすめします。バックアップや他の端末への移行には、JSONまたはCSVのダウンロードをご利用ください。</p>
+              <p className="note">データはこのブラウザに保存されています。ブラウザのデータ削除で消えてしまうことがあるため、定期的なバックアップをおすすめします。</p>
             </section>
           )}
           {settingsTab === 'cloud' && (
             <section className="settingsSection">
               {!activeCloudProvider && (
                 <>
-                  <p className="note">JSONバックアップをクラウドに保存して、他の端末と受け渡しできます。同期はボタンを押したときだけ行います（自動同期はしません）。</p>
+                  <p className="note">クラウドを用いて同期ができます。同期はボタンを押したときだけ行います（自動同期はしません）。</p>
                   <div className="panelRow">
                     {CLOUD_PROVIDERS.map(p => (
                       <button key={p.id} className="btn" disabled={cloudBusy !== null || !p.isConfigured()} onClick={() => void handleCloudConnect(p)}>{p.label}に接続</button>
@@ -1429,7 +1437,6 @@ export default function App() {
                     <button className="btn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad()}>クラウドから読み込む</button>
                     <button className="btn" disabled={cloudBusy !== null} onClick={handleCloudDisconnect}>接続を解除</button>
                   </div>
-                  <p className="note">読み込むと、ファイルの取り込みと同じ確認欄が出て、保存方法（IDで照合／すべて入れ替え）を選べます。接続を解除しても、クラウド上のファイルは消えません。</p>
                 </>
               )}
               {cloudBusy && <p className="note" role="status">{cloudBusy}</p>}
@@ -1444,8 +1451,7 @@ export default function App() {
             <div className="importBox">
               <p>
                 <strong>取り込み結果: {loaded.sourceName}</strong><br />
-                形式: {loaded.format === 'new' ? 'CSV' : 'JSONバックアップ'} / {loadedStats.total}件<br />
-                お気に入り {loadedStats.favorite} / 完結 {loadedStats.completed} / アダルト {loadedStats.adult} / 非表示 {loadedStats.hidden} / 日付あり {loadedStats.withDate} / 進捗が小数 {loadedStats.decimal}
+                形式: {loaded.format === 'new' ? 'CSV' : 'JSONバックアップ'} / {loadedStats.total}件
               </p>
               {mergePlan && (
                 <p>
@@ -1598,7 +1604,7 @@ export default function App() {
       {confirmingDelete && (
         <ConfirmDialog
           title="作品の削除"
-          message={`「${confirmingDelete.title}」を削除します。削除直後の「元に戻す」でのみ取り消せます。`}
+          message={`「${confirmingDelete.title}」を削除します。よろしいですか？`}
           confirmLabel="削除する"
           onConfirm={() => { const w = confirmingDelete; setConfirmingDelete(null); void onDelete(w); }}
           onCancel={() => setConfirmingDelete(null)}
