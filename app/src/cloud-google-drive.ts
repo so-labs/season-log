@@ -7,7 +7,8 @@
 // （ローカルでは app/.env.local、本番ではホスティング側の環境変数）。
 // アクセストークンは、有効期限（最大1時間）の間だけブラウザ内に保存し、
 // アプリを開き直しても再認証（ポップアップ）を省けるようにする。
-// 期限切れ・接続解除のときは破棄する。
+// 期限切れのときは破棄する。接続を解除しても消さない（解除はアプリ側
+// だけのもので、繋ぎ直したときに再認証を省くため）。
 import {
   CLOUD_SYNC_FILE_NAME,
   type CloudProvider,
@@ -271,16 +272,14 @@ export const googleDriveProvider: CloudProvider = {
     await requestAccessToken();
   },
   disconnect() {
-    const token = accessToken ?? loadStoredToken()?.token ?? null;
+    // 解除はアプリ側だけ: 認可の取り消し（revoke）はしない。
+    // GIS の revoke はアカウント単位で全スコープの認可を取り消すため、
+    // 1台で解除すると他の端末のトークンまで失効してしまう。
+    // 端末に保存したトークンとアカウントの控えも残し、繋ぎ直したら
+    // そのまま使えるようにする。連携自体を切りたい場合は、利用者が
+    // Google アカウント側の設定から取り消す。
     accessToken = null;
     accessTokenExpiresAt = 0;
-    clearStoredToken();
-    localStorage.removeItem(LOGIN_HINT_KEY);
-    if (token && window.google?.accounts?.oauth2) {
-      try {
-        window.google.accounts.oauth2.revoke(token, () => { /* 破棄結果は問わない */ });
-      } catch { /* ライブラリ未読込時は認証の取り消しを省いてよい */ }
-    }
   },
   isConnected() {
     if (accessToken !== null && Date.now() < accessTokenExpiresAt) return true;

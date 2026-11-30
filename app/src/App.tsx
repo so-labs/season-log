@@ -18,12 +18,13 @@ import {
   type CloudProvider, type CloudRemoteMeta,
 } from './cloud';
 import { googleDriveProvider } from './cloud-google-drive';
+import { dropboxProvider, handleDropboxAuthRedirect } from './cloud-dropbox';
 import { cancelHandover, issueHandover, redeemHandover, type IssuedHandover } from './handover';
 import qrcode from 'qrcode-generator';
 
 // 利用できるクラウド同期先の一覧。同期を有効にできるのは常に1つだけ。
 // 別のクラウドを足すときは、ここに実装を追加する。
-const CLOUD_PROVIDERS: CloudProvider[] = [googleDriveProvider];
+const CLOUD_PROVIDERS: CloudProvider[] = [googleDriveProvider, dropboxProvider];
 
 const CATEGORIES = ['アニメ', '漫画', '映画', 'ドラマ', '小説', '書籍', 'ゲーム', '音楽', 'その他'];
 const UNITS = ['話', '巻', '冊', '章', 'ページ', '本', '曲', '期', 'ステージ', '時間', '分', '%', 'その他'];
@@ -553,6 +554,32 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
+  // Dropbox の認証（リダイレクト方式）から戻ってきた場合: 認可コードの
+  // 交換はプロバイダ側で行い、成功したら接続先を Dropbox に切り替える。
+  useEffect(() => {
+    void (async () => {
+      const result = await handleDropboxAuthRedirect();
+      if (result === null) return;
+      if (result.status === 'error') {
+        setCloudHomeError(result.message);
+        return;
+      }
+      setActiveCloudProviderId('dropbox');
+      setCloudProviderId('dropbox');
+      setCloudConnected(true);
+      setCloudLastSynced(getCloudLastSyncedAt());
+      try {
+        const meta = await dropboxProvider.findSyncFile();
+        setCloudRemoteMeta(meta);
+        showSavedNote(meta
+          ? `Dropboxに接続しました。クラウドには ${formatCloudDateTime(meta.updatedAt)} 更新の同期ファイルがあります。`
+          : 'Dropboxに接続しました。');
+      } catch {
+        showSavedNote('Dropboxに接続しました。');
+      }
+    })();
+  }, []);
+
   // 発行したコードの残り時間を数える（期限が来たら表示を消す）。
   useEffect(() => {
     if (!issuedHandover) return;
@@ -939,6 +966,8 @@ export default function App() {
       setActiveCloudProviderId(provider.id);
       setCloudProviderId(provider.id);
       setCloudConnected(true);
+      // 繋ぎ直した場合は、そのプロバイダで前回同期した日時も表示に戻す。
+      setCloudLastSynced(getCloudLastSyncedAt());
       const meta = await provider.findSyncFile();
       setCloudRemoteMeta(meta);
       setCloudNote(meta
@@ -961,7 +990,7 @@ export default function App() {
     setCloudLastSynced(null);
     setLoadedFromCloud(null);
     setCloudError(null);
-    setCloudNote('クラウド同期の接続を解除しました。クラウド上のファイルは消えていません。');
+    setCloudNote('クラウド同期の接続を解除しました（このアプリで使わなくしただけです）。クラウド上のファイルは消えておらず、繋ぎ直すとそのまま使えます。');
   }
 
   // 保存・読み込み・コピーの共通前処理: 接続が切れていたら繋ぎ直す。

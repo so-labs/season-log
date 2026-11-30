@@ -7,7 +7,7 @@
 // 切り替えるときは、先に今のプロバイダとの接続を解除する。
 
 /** 同期先プロバイダの識別子 */
-export type CloudProviderId = 'google-drive';
+export type CloudProviderId = 'google-drive' | 'dropbox';
 
 /** クラウド上にある同期ファイルの情報 */
 export interface CloudRemoteMeta {
@@ -26,11 +26,15 @@ export interface CloudProvider {
   readonly label: string;
   /** 利用に必要な設定（環境変数など）が揃っているかどうか */
   isConfigured(): boolean;
-  /** 接続する（必要なら認証画面が出る）。トークンは有効期限の間だけブラウザ内に保存する */
+  /** 接続する（必要なら認証画面が出る）。認証情報はブラウザ内に保存する */
   connect(): Promise<void>;
-  /** この端末での接続を解除する。クラウド上のファイルは消さない */
+  /**
+   * この端末での接続を解除する（アプリ側のみ）。
+   * プロバイダ側の認可やクラウド上のファイル、端末に残した認証情報には
+   * 触れないため、繋ぎ直したらそのまま使える。
+   */
   disconnect(): void;
-  /** この端末で接続済み（トークンが有効）かどうか */
+  /** この端末で接続済み（保存済みの認証情報が使える）かどうか */
   isConnected(): boolean;
   /** 同期ファイルがあればその情報を、なければ null を返す */
   findSyncFile(): Promise<CloudRemoteMeta | null>;
@@ -50,7 +54,8 @@ const CLOUD_REMOTE_UPDATED_KEY = 'season-log:cloud-remote-updated-at';
 
 /** 有効化されているプロバイダ（なければ null） */
 export function getActiveCloudProviderId(): CloudProviderId | null {
-  return localStorage.getItem(CLOUD_PROVIDER_KEY) === 'google-drive' ? 'google-drive' : null;
+  const value = localStorage.getItem(CLOUD_PROVIDER_KEY);
+  return value === 'google-drive' || value === 'dropbox' ? value : null;
 }
 
 export function setActiveCloudProviderId(id: CloudProviderId | null): void {
@@ -58,14 +63,25 @@ export function setActiveCloudProviderId(id: CloudProviderId | null): void {
   else localStorage.setItem(CLOUD_PROVIDER_KEY, id);
 }
 
+// 最終同期日時と「把握しているクラウド側の版」は、プロバイダごとに分けて
+// 端末へ残す。接続を解除して別のプロバイダへ切り替えても、元のプロバイダの
+// 記録は残るため、繋ぎ直したらそのまま使える（競合判定も最初から効く）。
+function scopedKey(base: string): string | null {
+  const id = getActiveCloudProviderId();
+  return id === null ? null : `${base}:${id}`;
+}
+
 /** この端末が最後に同期（保存または読み込み）した日時（ISO 8601、なければ null） */
 export function getCloudLastSyncedAt(): string | null {
-  return localStorage.getItem(CLOUD_LAST_SYNCED_KEY);
+  const key = scopedKey(CLOUD_LAST_SYNCED_KEY);
+  return key === null ? null : localStorage.getItem(key);
 }
 
 export function setCloudLastSyncedAt(iso: string | null): void {
-  if (iso === null) localStorage.removeItem(CLOUD_LAST_SYNCED_KEY);
-  else localStorage.setItem(CLOUD_LAST_SYNCED_KEY, iso);
+  const key = scopedKey(CLOUD_LAST_SYNCED_KEY);
+  if (key === null) return;
+  if (iso === null) localStorage.removeItem(key);
+  else localStorage.setItem(key, iso);
 }
 
 /**
@@ -74,19 +90,23 @@ export function setCloudLastSyncedAt(iso: string | null): void {
  * 可能性があるため上書き確認を出す、という競合判定に使う。
  */
 export function getCloudRemoteUpdatedAt(): string | null {
-  return localStorage.getItem(CLOUD_REMOTE_UPDATED_KEY);
+  const key = scopedKey(CLOUD_REMOTE_UPDATED_KEY);
+  return key === null ? null : localStorage.getItem(key);
 }
 
 export function setCloudRemoteUpdatedAt(iso: string | null): void {
-  if (iso === null) localStorage.removeItem(CLOUD_REMOTE_UPDATED_KEY);
-  else localStorage.setItem(CLOUD_REMOTE_UPDATED_KEY, iso);
+  const key = scopedKey(CLOUD_REMOTE_UPDATED_KEY);
+  if (key === null) return;
+  if (iso === null) localStorage.removeItem(key);
+  else localStorage.setItem(key, iso);
 }
 
-/** 接続解除時に、この端末の同期記録をすべて消す（クラウド上のファイルは消さない） */
+/**
+ * 接続解除時は、有効なプロバイダの選択だけを外す。
+ * 同期の記録はプロバイダごとに端末へ残る（上のコメント参照）。
+ */
 export function clearCloudSyncState(): void {
   setActiveCloudProviderId(null);
-  setCloudLastSyncedAt(null);
-  setCloudRemoteUpdatedAt(null);
 }
 
 /** ISO日時を画面表示用（年月日 時:分）に整える */
