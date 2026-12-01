@@ -1090,6 +1090,25 @@ export default function App() {
     }
   }
 
+  // 設定内の案内・エラーは、閉じたら消す。開き直したときに古い表示が
+  // 残り続けないようにするため（クラウドの案内は、ヘッダーの操作で
+  // 設定を閉じている間に付いた分も、開くときに消す）。
+  function closeSettings() {
+    setShowSettings(false);
+    setError(null);
+    setCloudError(null);
+    setCloudNote(null);
+    setHandoverError(null);
+    setHandoverNote(null);
+  }
+
+  function openSettings() {
+    setSettingsTab('general');
+    setCloudError(null);
+    setCloudNote(null);
+    setShowSettings(true);
+  }
+
   // ----- 引き継ぎコード（実験的） -----
 
   async function handleHandoverIssue() {
@@ -1300,18 +1319,16 @@ export default function App() {
             <div className="cloudBtns">
               <button className="btn cloudBtn" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false, true)} aria-label="クラウドに保存" title="クラウドに保存">
                 <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />
-                <span className="cloudBtnText">クラウドに保存</span>
                 <svg className="cloudBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
               </button>
-              <button className="btn cloudBtn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad(true)} aria-label="クラウドから読み込み" title="クラウドから読み込み">
+              <button className="btn cloudBtn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad(true)} aria-label="クラウドから読み込む" title="クラウドから読み込む">
                 <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />
-                <span className="cloudBtnText">クラウドから読み込み</span>
                 <svg className="cloudBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
               </button>
             </div>
           )}
           <button className="btn btnPrimary addBtn" onClick={() => setEditing({ mode: 'new' })}>＋ 新規登録</button>
-          <button className="settingsBtn" onClick={() => { setSettingsTab('general'); setShowSettings(true); }} aria-label="設定を開く" title="設定">
+          <button className="settingsBtn" onClick={openSettings} aria-label="設定を開く" title="設定">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           </button>
         </div>
@@ -1334,7 +1351,7 @@ export default function App() {
       </button>
 
       {showSettings && (
-        <Modal title="設定" wide onClose={() => setShowSettings(false)}>
+        <Modal title="設定" wide onClose={closeSettings}>
           <div className="settingsTabs" role="tablist" aria-label="設定の分類">
             {([
               ['general', '一般'],
@@ -1409,7 +1426,7 @@ export default function App() {
                 </button>
                 {handoverOpen && (
                   <div className="handoverAccordionBody">
-                    <p className="note">サーバーを経由して、他の端末へデータを1回だけ渡せます。コードは10分で失効し、受け取りが完了した時点でも消えます。データは最大10分間だけサーバーに置かれます。コードを知っている人は誰でも受け取れるため、コードは他の人に見せないでください。この機能は実験的なもので、予告なく終了することがあります。</p>
+                    <p className="note">サーバーを経由して、他の端末へデータを1回だけ渡せます。コードは10分で失効し、受け取りが完了した時点でも消えます。データは最大10分間だけサーバーに置かれます。このコードは他の人に見せないでください。この機能は実験的なもので、予告なく終了することがあります。</p>
                     {!issuedHandover && (
                       <div className="panelRow">
                         <button className="btn" disabled={handoverBusy !== null || stored.length === 0} onClick={() => void handleHandoverIssue()}>引き継ぎコードを発行</button>
@@ -1421,7 +1438,7 @@ export default function App() {
                         <div className="handoverQr" dangerouslySetInnerHTML={{ __html: issuedHandover.qrSvg }} />
                         <p className="note">
                           有効期限: {new Date(issuedHandover.expiresAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}（残り {Math.floor(handoverRemainingSec / 60)}分{String(handoverRemainingSec % 60).padStart(2, '0')}秒）<br />
-                          受け取る端末でこのコードを入力するか、QRコードをカメラで読み取って開いてください。受け取りが終わったら、この画面は閉じてかまいません。
+                          受け取る端末でこのコードを入力するか、QRコードをカメラで読み取って開いてください。
                         </p>
                         <div className="panelRow">
                           <button className="btn" disabled={handoverBusy !== null} onClick={() => void handleHandoverCopy()}>コードをコピー</button>
@@ -1567,7 +1584,7 @@ export default function App() {
       {stored.length === 0 ? (
         <section className="emptyState">
           <p>まだ作品が登録されていません。</p>
-          <p className="note">右上の歯車ボタン（設定）にある「データ管理」から、これまでのデータをCSV / JSONで取り込むか、「＋ 新規登録」から最初の1件を登録してください。</p>
+          <p className="note">右上の歯車ボタン（設定）にある「データ管理」から、これまでのデータを取り込むか、「＋ 新規登録」から最初の1件を登録してください。</p>
         </section>
       ) : visible.length === 0 ? (
         <section className="emptyState">
@@ -1596,7 +1613,7 @@ export default function App() {
         </div>
       )}
       {flagFilters.hidden === 'exclude' && storedStats.hidden > 0 && (
-        <p className="note">非表示の{storedStats.hidden}件は隠れています（絞り込みの「非表示」で切り替えられます）。</p>
+        <p className="note">非表示の{storedStats.hidden}件は隠れています。</p>
       )}
 
       {editing && (
@@ -1631,7 +1648,7 @@ export default function App() {
       {confirmingClear && (
         <ConfirmDialog
           title="全データ削除"
-          message={`保存済みの作品データ（全 ${stored.length} 件）をすべて削除します。この操作は元に戻せません。エクスポートしたCSV/JSONがあれば、そこから復元できます。`}
+          message={`保存済みの作品データ（全 ${stored.length} 件）をすべて削除します。この操作は元に戻せません。`}
           confirmLabel="すべて削除する"
           onConfirm={() => void confirmClearAll()}
           onCancel={() => setConfirmingClear(false)}
