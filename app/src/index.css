@@ -139,12 +139,37 @@ body {
 }
 
 /* ヘッダーのクラウドボタン（接続時のみ表示）: プロバイダのロゴ＋文言。
-   モバイルでは文言を隠し、ロゴ＋上下アイコンだけにする */
+   PCでは保存・読み込みを縦に積み、ヘッダーの高さが接続状態で変わらないようにする。
+   モバイルでは横並びにし、文言を隠してロゴ＋上下アイコンだけにする */
+.cloudBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .cloudBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.cloudBtn .providerLogo {
+  width: 16px;
+  height: 16px;
+}
+
+/* 取り込み確認モーダルのボタンは縦並び（横並びだと長い文言が変に改行するため） */
+.importActions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.importActions .btn {
+  text-align: center;
 }
 
 .cloudBtnIcon {
@@ -961,12 +986,25 @@ body {
   border: 2px solid var(--bg);
 }
 
+@media (min-width: 641px) {
+
+  /* クラウドボタンの縦積み（約64px）とヘッダーの高さを揃え、
+     接続の有無で下の要素の位置がずれないようにする */
+  .appHeader {
+    min-height: 64px;
+  }
+}
+
 @media (max-width: 640px) {
   .addBtn {
     display: none;
   }
 
-  /* ヘッダーのクラウドボタンはアイコンだけにする（幅に収まらないため） */
+  /* ヘッダーのクラウドボタンは横並びのアイコンだけにする（幅に収まらないため） */
+  .cloudBtns {
+    flex-direction: row;
+  }
+
   .cloudBtnText {
     display: none;
   }

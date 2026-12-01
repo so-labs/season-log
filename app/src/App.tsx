@@ -1297,7 +1297,7 @@ export default function App() {
         </div>
         <div className="headerActions">
           {cloudConnected && activeCloudProvider && (
-            <>
+            <div className="cloudBtns">
               <button className="btn cloudBtn" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false, true)} aria-label="クラウドに保存" title="クラウドに保存">
                 <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />
                 <span className="cloudBtnText">クラウドに保存</span>
@@ -1308,7 +1308,7 @@ export default function App() {
                 <span className="cloudBtnText">クラウドから読み込み</span>
                 <svg className="cloudBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
               </button>
-            </>
+            </div>
           )}
           <button className="btn btnPrimary addBtn" onClick={() => setEditing({ mode: 'new' })}>＋ 新規登録</button>
           <button className="settingsBtn" onClick={() => { setSettingsTab('general'); setShowSettings(true); }} aria-label="設定を開く" title="設定">
@@ -1409,40 +1409,40 @@ export default function App() {
                 </button>
                 {handoverOpen && (
                   <div className="handoverAccordionBody">
-              <p className="note">サーバーを経由して、他の端末へデータを1回だけ渡せます。コードは10分で失効し、受け取りが完了した時点でも消えます。データは最大10分間だけサーバーに置かれます。コードを知っている人は誰でも受け取れるため、コードは他の人に見せないでください。この機能は実験的なもので、予告なく終了することがあります。</p>
-              {!issuedHandover && (
-                <div className="panelRow">
-                  <button className="btn" disabled={handoverBusy !== null || stored.length === 0} onClick={() => void handleHandoverIssue()}>引き継ぎコードを発行</button>
-                </div>
-              )}
-              {issuedHandover && (
-                <div className="handoverIssued">
-                  <p className="handoverCode"><span>{issuedHandover.code.slice(0, 5)}</span><span>{issuedHandover.code.slice(5)}</span></p>
-                  <div className="handoverQr" dangerouslySetInnerHTML={{ __html: issuedHandover.qrSvg }} />
-                  <p className="note">
-                    有効期限: {new Date(issuedHandover.expiresAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}（残り {Math.floor(handoverRemainingSec / 60)}分{String(handoverRemainingSec % 60).padStart(2, '0')}秒）<br />
-                    受け取る端末でこのコードを入力するか、QRコードをカメラで読み取って開いてください。受け取りが終わったら、この画面は閉じてかまいません。
-                  </p>
-                  <div className="panelRow">
-                    <button className="btn" disabled={handoverBusy !== null} onClick={() => void handleHandoverCopy()}>コードをコピー</button>
-                    <button className="btn" disabled={handoverBusy !== null} onClick={() => void handleHandoverCancel()}>このコードを取り消す</button>
-                  </div>
-                </div>
-              )}
-              <div className="panelRow">
-                <input
-                  type="text"
-                  autoComplete="one-time-code"
-                  autoCapitalize="characters"
-                  placeholder="10文字のコード"
-                  value={redeemCode}
-                  onChange={e => setRedeemCode(e.target.value.replace(/[^0-9a-zA-Z]/g, '').toUpperCase().slice(0, 10))}
-                />
-                <button className="btn btnPrimary" disabled={handoverBusy !== null || redeemCode.length !== 10} onClick={() => void handleHandoverRedeem()}>受け取る</button>
-              </div>
-              {handoverBusy && <p className="note" role="status">{handoverBusy}</p>}
-              {handoverError && <p className="error" role="alert">{handoverError}</p>}
-              {handoverNote && <p className="ok">{handoverNote}</p>}
+                    <p className="note">サーバーを経由して、他の端末へデータを1回だけ渡せます。コードは10分で失効し、受け取りが完了した時点でも消えます。データは最大10分間だけサーバーに置かれます。コードを知っている人は誰でも受け取れるため、コードは他の人に見せないでください。この機能は実験的なもので、予告なく終了することがあります。</p>
+                    {!issuedHandover && (
+                      <div className="panelRow">
+                        <button className="btn" disabled={handoverBusy !== null || stored.length === 0} onClick={() => void handleHandoverIssue()}>引き継ぎコードを発行</button>
+                      </div>
+                    )}
+                    {issuedHandover && (
+                      <div className="handoverIssued">
+                        <p className="handoverCode"><span>{issuedHandover.code.slice(0, 5)}</span><span>{issuedHandover.code.slice(5)}</span></p>
+                        <div className="handoverQr" dangerouslySetInnerHTML={{ __html: issuedHandover.qrSvg }} />
+                        <p className="note">
+                          有効期限: {new Date(issuedHandover.expiresAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}（残り {Math.floor(handoverRemainingSec / 60)}分{String(handoverRemainingSec % 60).padStart(2, '0')}秒）<br />
+                          受け取る端末でこのコードを入力するか、QRコードをカメラで読み取って開いてください。受け取りが終わったら、この画面は閉じてかまいません。
+                        </p>
+                        <div className="panelRow">
+                          <button className="btn" disabled={handoverBusy !== null} onClick={() => void handleHandoverCopy()}>コードをコピー</button>
+                          <button className="btn" disabled={handoverBusy !== null} onClick={() => void handleHandoverCancel()}>このコードを取り消す</button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="panelRow">
+                      <input
+                        type="text"
+                        autoComplete="one-time-code"
+                        autoCapitalize="characters"
+                        placeholder="10文字のコード"
+                        value={redeemCode}
+                        onChange={e => setRedeemCode(e.target.value.replace(/[^0-9a-zA-Z]/g, '').toUpperCase().slice(0, 10))}
+                      />
+                      <button className="btn btnPrimary" disabled={handoverBusy !== null || redeemCode.length !== 10} onClick={() => void handleHandoverRedeem()}>受け取る</button>
+                    </div>
+                    {handoverBusy && <p className="note" role="status">{handoverBusy}</p>}
+                    {handoverError && <p className="error" role="alert">{handoverError}</p>}
+                    {handoverNote && <p className="ok">{handoverNote}</p>}
                   </div>
                 )}
               </div>
@@ -1500,7 +1500,7 @@ export default function App() {
               すべて入れ替えた場合: 現在の {stored.length}件 がファイルの {loadedStats.total}件 になります
             </p>
           )}
-          <div className="modalActions">
+          <div className="modalActions importActions">
             {stored.length === 0 && (
               <button className="btn btnPrimary" onClick={() => void saveImport('replace')}>この内容で保存する</button>
             )}
