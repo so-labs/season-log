@@ -26,6 +26,12 @@ import qrcode from 'qrcode-generator';
 // 別のクラウドを足すときは、ここに実装を追加する。
 const CLOUD_PROVIDERS: CloudProvider[] = [googleDriveProvider, dropboxProvider];
 
+// プロバイダの公式ロゴ（ブランドガイドラインに従い、無改変で連携ボタンにだけ使う）
+const PROVIDER_LOGOS: Record<string, string> = {
+  'google-drive': '/logos/google-drive.png',
+  dropbox: '/logos/dropbox.svg',
+};
+
 const CATEGORIES = ['アニメ', '漫画', '映画', 'ドラマ', '小説', '書籍', 'ゲーム', '音楽', 'その他'];
 const UNITS = ['話', '巻', '冊', '章', 'ページ', '本', '曲', '期', 'ステージ', '時間', '分', '%', 'その他'];
 
@@ -508,6 +514,7 @@ export default function App() {
   const activeCloudProvider = CLOUD_PROVIDERS.find(p => p.id === cloudProviderId) ?? null;
   // 引き継ぎコード（実験的）: 発行したコードとQR、受け取り入力欄の状態。
   const [handoverBusy, setHandoverBusy] = useState<string | null>(null);
+  const [handoverOpen, setHandoverOpen] = useState(false);
   const [handoverError, setHandoverError] = useState<string | null>(null);
   const [handoverNote, setHandoverNote] = useState<string | null>(null);
   const [issuedHandover, setIssuedHandover] = useState<(IssuedHandover & { qrSvg: string }) | null>(null);
@@ -942,6 +949,14 @@ export default function App() {
     }
   }
 
+  // 取り込み確認モーダルの「保存しない」と閉じる操作（共通の後片付け）
+  function cancelImport() {
+    setLoaded(null);
+    if (loadedFromCloud) setCloudNote(null);
+    setLoadedFromCloud(null);
+    setHandoverNote(null);
+  }
+
   async function saveImport(mode: 'merge' | 'replace') {
     if (!loaded) return;
     const plan: ImportPlan = planImport(stored, loaded.works, mode);
@@ -1045,27 +1060,31 @@ export default function App() {
     }
   }
 
-  async function handleCloudLoad() {
+  async function handleCloudLoad(fromHeader = false) {
     const provider = activeCloudProvider;
     if (!provider) return;
     setCloudError(null);
     setCloudNote(null);
+    if (fromHeader) setCloudHomeError(null);
     setCloudBusy('クラウドから読み込んでいます…');
     try {
       await ensureCloudConnected(provider);
       const meta = await provider.findSyncFile();
       setCloudRemoteMeta(meta);
       if (!meta) {
-        setCloudError('クラウドにはまだ同期ファイルがありません。先に「クラウドに保存」を実行してください。');
+        const message = 'クラウドにはまだ同期ファイルがありません。先に「クラウドに保存」を実行してください。';
+        setCloudError(message);
+        if (fromHeader) setCloudHomeError(message);
         return;
       }
       const text = await provider.downloadSyncFile(meta.id);
       setLoaded({ works: worksFromJson(text), sourceName: `${provider.label} の同期ファイル`, format: 'json' });
       setLoadedFromCloud(meta);
-      setCloudNote('クラウドの内容を取り込み待ちにしました。確認欄で保存方法を選んでください。');
     } catch (e) {
       setLoadedFromCloud(null);
-      setCloudError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setCloudError(message);
+      if (fromHeader) setCloudHomeError(message);
     } finally {
       setCloudBusy(null);
     }
@@ -1128,7 +1147,6 @@ export default function App() {
       setLoaded({ works: worksFromJson(text), sourceName: '引き継ぎコード', format: 'json' });
       setLoadedFromCloud(null);
       setRedeemCode('');
-      setHandoverNote('引き継ぎコードの内容を取り込み待ちにしました。確認欄で保存方法を選んでください。');
     } catch (e) {
       setHandoverError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1279,7 +1297,18 @@ export default function App() {
         </div>
         <div className="headerActions">
           {cloudConnected && activeCloudProvider && (
-            <button className="btn cloudSaveBtn" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false, true)}>クラウドへ保存</button>
+            <>
+              <button className="btn cloudBtn" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false, true)} aria-label="クラウドに保存" title="クラウドに保存">
+                <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />
+                <span className="cloudBtnText">クラウドに保存</span>
+                <svg className="cloudBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+              </button>
+              <button className="btn cloudBtn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad(true)} aria-label="クラウドから読み込み" title="クラウドから読み込み">
+                <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />
+                <span className="cloudBtnText">クラウドから読み込み</span>
+                <svg className="cloudBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              </button>
+            </>
           )}
           <button className="btn btnPrimary addBtn" onClick={() => setEditing({ mode: 'new' })}>＋ 新規登録</button>
           <button className="settingsBtn" onClick={() => { setSettingsTab('general'); setShowSettings(true); }} aria-label="設定を開く" title="設定">
@@ -1366,7 +1395,20 @@ export default function App() {
                   onChange={e => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ''; }}
                 />
               </div>
-              <h3>他の端末への引き継ぎ（実験的）</h3>
+              <h3>保存済みデータの書き出し・削除</h3>
+              <div className="panelRow">
+                <button className="btn" onClick={() => download('season-log.csv', worksToCsv(stored), 'text/csv')} disabled={stored.length === 0}>CSVをダウンロード</button>
+                <button className="btn" onClick={() => download('season-log.json', worksToJson(stored), 'application/json')} disabled={stored.length === 0}>JSONをダウンロード</button>
+                <button className="btn danger" onClick={() => setConfirmingClear(true)} disabled={stored.length === 0}>全データ削除</button>
+              </div>
+              <p className="note">データはこのブラウザに保存されています。ブラウザのデータ削除で消えてしまうことがあるため、定期的なバックアップをおすすめします。</p>
+              <div className="handoverAccordion">
+                <button type="button" className="handoverAccordionHead" aria-expanded={handoverOpen} onClick={() => setHandoverOpen(v => !v)}>
+                  <span>他の端末への引き継ぎ（実験的）</span>
+                  <span className="filterAccordionChevron">{handoverOpen ? '▲' : '▼'}</span>
+                </button>
+                {handoverOpen && (
+                  <div className="handoverAccordionBody">
               <p className="note">サーバーを経由して、他の端末へデータを1回だけ渡せます。コードは10分で失効し、受け取りが完了した時点でも消えます。データは最大10分間だけサーバーに置かれます。コードを知っている人は誰でも受け取れるため、コードは他の人に見せないでください。この機能は実験的なもので、予告なく終了することがあります。</p>
               {!issuedHandover && (
                 <div className="panelRow">
@@ -1401,13 +1443,9 @@ export default function App() {
               {handoverBusy && <p className="note" role="status">{handoverBusy}</p>}
               {handoverError && <p className="error" role="alert">{handoverError}</p>}
               {handoverNote && <p className="ok">{handoverNote}</p>}
-              <h3>保存済みデータの書き出し・削除</h3>
-              <div className="panelRow">
-                <button className="btn" onClick={() => download('season-log.csv', worksToCsv(stored), 'text/csv')} disabled={stored.length === 0}>CSVをダウンロード</button>
-                <button className="btn" onClick={() => download('season-log.json', worksToJson(stored), 'application/json')} disabled={stored.length === 0}>JSONをダウンロード</button>
-                <button className="btn danger" onClick={() => setConfirmingClear(true)} disabled={stored.length === 0}>全データ削除</button>
+                  </div>
+                )}
               </div>
-              <p className="note">データはこのブラウザに保存されています。ブラウザのデータ削除で消えてしまうことがあるため、定期的なバックアップをおすすめします。</p>
             </section>
           )}
           {settingsTab === 'cloud' && (
@@ -1417,7 +1455,7 @@ export default function App() {
                   <p className="note">クラウドを用いて同期ができます。同期はボタンを押したときだけ行います（自動同期はしません）。</p>
                   <div className="panelRow">
                     {CLOUD_PROVIDERS.map(p => (
-                      <button key={p.id} className="btn" disabled={cloudBusy !== null || !p.isConfigured()} onClick={() => void handleCloudConnect(p)}>{p.label}に接続</button>
+                      <button key={p.id} className="btn" disabled={cloudBusy !== null || !p.isConfigured()} onClick={() => void handleCloudConnect(p)}><img className="providerLogo" src={PROVIDER_LOGOS[p.id]} alt="" />{p.label}に接続</button>
                     ))}
                   </div>
                   {CLOUD_PROVIDERS.some(p => !p.isConfigured()) && (
@@ -1428,13 +1466,13 @@ export default function App() {
               {activeCloudProvider && (
                 <>
                   <p className="note">
-                    接続先: {activeCloudProvider.label}（{cloudConnected ? '接続済み' : '未接続 — 操作時に自動で接続します'}）
+                    接続先: <img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />{activeCloudProvider.label}（{cloudConnected ? '接続済み' : '未接続 — 操作時に自動で接続します'}）
                     {cloudLastSynced && <><br />最終同期: {formatCloudDateTime(cloudLastSynced)}</>}
                     {cloudRemoteMeta && <><br />クラウドの同期ファイル: {formatCloudDateTime(cloudRemoteMeta.updatedAt)} 更新</>}
                   </p>
                   <div className="panelRow">
-                    <button className="btn btnPrimary" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false)}>クラウドに保存</button>
-                    <button className="btn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad()}>クラウドから読み込む</button>
+                    <button className="btn btnPrimary" disabled={cloudBusy !== null || stored.length === 0} onClick={() => void handleCloudSave(false)}><img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />クラウドに保存</button>
+                    <button className="btn" disabled={cloudBusy !== null} onClick={() => void handleCloudLoad()}><img className="providerLogo" src={PROVIDER_LOGOS[activeCloudProvider.id]} alt="" />クラウドから読み込む</button>
                     <button className="btn" disabled={cloudBusy !== null} onClick={handleCloudDisconnect}>接続を解除</button>
                   </div>
                 </>
@@ -1444,37 +1482,36 @@ export default function App() {
               {cloudNote && <p className="ok">{cloudNote}</p>}
             </section>
           )}
-          {/* 取り込み待ちの確認欄は、どのタブでも見えるよう共通の位置に出す
-              （クラウドから読み込んだ場合も、同じ確認欄を使うため）。 */}
           {error && <p className="error" role="alert">{error}</p>}
-          {loaded && loadedStats && (
-            <div className="importBox">
-              <p>
-                <strong>取り込み結果: {loaded.sourceName}</strong><br />
-                形式: {loaded.format === 'new' ? 'CSV' : 'JSONバックアップ'} / {loadedStats.total}件
-              </p>
-              {mergePlan && (
-                <p>
-                  IDで照合した場合: 追加 {mergePlan.added}件 / 更新 {mergePlan.updated}件 / 変更なし {mergePlan.unchanged}件<br />
-                  すべて入れ替えた場合: 現在の {stored.length}件 がファイルの {loadedStats.total}件 になります
-                </p>
-              )}
-              <div className="panelRow">
-                {stored.length === 0 && (
-                  <button className="btn btnPrimary" onClick={() => void saveImport('replace')}>この内容で保存する</button>
-                )}
-                {stored.length > 0 && (
-                  <>
-                    <button className="btn btnPrimary" onClick={() => void saveImport('merge')}>IDで照合して保存（既存は更新・新規は追加）</button>
-                    <button className="btn" onClick={() => void saveImport('replace')}>すべて入れ替えて保存</button>
-                  </>
-                )}
-                <button className="btn" onClick={() => { setLoaded(null); if (loadedFromCloud) setCloudNote(null); setLoadedFromCloud(null); setHandoverNote(null); }}>保存しない</button>
-              </div>
-            </div>
-          )}
           {appVersion && <p className="versionLine">Ver {appVersion}</p>}
           <p className="privacyLine"><a href="/privacy.html">プライバシーポリシー</a></p>
+        </Modal>
+      )}
+
+      {loaded && loadedStats && (
+        <Modal title="取り込みの確認" onClose={cancelImport}>
+          <p>
+            <strong>取り込み結果: {loaded.sourceName}</strong><br />
+            形式: {loaded.format === 'new' ? 'CSV' : 'JSONバックアップ'} / {loadedStats.total}件
+          </p>
+          {mergePlan && (
+            <p>
+              IDで照合した場合: 追加 {mergePlan.added}件 / 更新 {mergePlan.updated}件 / 変更なし {mergePlan.unchanged}件<br />
+              すべて入れ替えた場合: 現在の {stored.length}件 がファイルの {loadedStats.total}件 になります
+            </p>
+          )}
+          <div className="modalActions">
+            {stored.length === 0 && (
+              <button className="btn btnPrimary" onClick={() => void saveImport('replace')}>この内容で保存する</button>
+            )}
+            {stored.length > 0 && (
+              <>
+                <button className="btn btnPrimary" onClick={() => void saveImport('merge')}>IDで照合して保存（既存は更新・新規は追加）</button>
+                <button className="btn" onClick={() => void saveImport('replace')}>すべて入れ替えて保存</button>
+              </>
+            )}
+            <button className="btn" onClick={cancelImport}>保存しない</button>
+          </div>
         </Modal>
       )}
 

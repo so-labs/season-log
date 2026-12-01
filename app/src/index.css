@@ -138,9 +138,31 @@ body {
   align-items: center;
 }
 
-/* ヘッダーのクラウド保存ボタン（接続時のみ表示） */
-.cloudSaveBtn {
+/* ヘッダーのクラウドボタン（接続時のみ表示）: プロバイダのロゴ＋文言。
+   モバイルでは文言を隠し、ロゴ＋上下アイコンだけにする */
+.cloudBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
+}
+
+.cloudBtnIcon {
+  display: none;
+}
+
+/* クラウドプロバイダの公式ロゴ（ボタン内） */
+.providerLogo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  vertical-align: -4px;
+  margin-right: 6px;
+}
+
+.cloudBtn .providerLogo {
+  margin-right: 0;
+  vertical-align: 0;
 }
 
 /* 設定ボタン（右上） — 他ツールと同じパターン */
@@ -200,6 +222,33 @@ body {
 .settingsSection h3 {
   margin: 16px 0 6px;
   font-size: 15px;
+}
+
+/* 引き継ぎセクションのアコーディオン（既定は閉） */
+.handoverAccordion {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.handoverAccordionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.handoverAccordionBody {
+  margin-top: 6px;
 }
 
 .settingsSubheading {
@@ -448,12 +497,6 @@ body {
 .handoverQr svg {
   width: 180px;
   height: 180px;
-}
-
-.importBox {
-  border-top: 1px dashed var(--line);
-  margin-top: 12px;
-  padding-top: 10px;
 }
 
 .note {
@@ -921,6 +964,15 @@ body {
 @media (max-width: 640px) {
   .addBtn {
     display: none;
+  }
+
+  /* ヘッダーのクラウドボタンはアイコンだけにする（幅に収まらないため） */
+  .cloudBtnText {
+    display: none;
+  }
+
+  .cloudBtnIcon {
+    display: block;
   }
 
   .toTopBtn {
