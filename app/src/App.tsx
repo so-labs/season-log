@@ -32,8 +32,8 @@ const PROVIDER_LOGOS: Record<string, string> = {
   dropbox: '/logos/dropbox.svg',
 };
 
-const CATEGORIES = ['アニメ', '漫画', '映画', 'ドラマ', '小説', '書籍', 'ゲーム', '音楽', 'その他'];
-const UNITS = ['話', '巻', '冊', '章', 'ページ', '本', '曲', '期', 'ステージ', '時間', '分', '%', 'その他'];
+const CATEGORIES = ['アニメ', '漫画', '映画', 'ドラマ', '動画', '小説', '書籍', 'ゲーム', '音楽', 'その他'];
+const UNITS = ['話', '回', '巻', '冊', '章', 'ページ', '本', '曲', '期', 'ステージ', '時間', '分', '%', 'その他'];
 
 interface Loaded {
   works: Work[];
