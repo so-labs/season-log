@@ -259,42 +259,53 @@ function EditForm({ initial, isNew, existingWorks, onSave, onCancel }: EditFormP
     }
   }
 
+  // Ctrl+Enter（Mac は Cmd+Enter）で「保存する」と同じ動作にする。
+  // IME の変換中の Enter は対象にしない。
+  function onFormKeyDown(e: React.KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  }
+
   return (
     <Modal title={isNew ? '新規登録' : '編集'} onClose={onCancel}>
-      <div className="formGrid">
-        <label className="wide">タイトル <input type="text" value={title} onChange={e => setTitle(e.target.value)} /></label>
-        {similar.length > 0 && (
-          <p className="note wide">似たタイトルが登録済みです: {similar.map(w => `「${w.title}」（${w.category}）`).join('、')}。別の作品であれば、そのまま登録できます。</p>
-        )}
-        <label>カテゴリ
-          <select value={category} onChange={e => setCategory(e.target.value)}>
-            {!CATEGORIES.includes(category) && <option>{category}</option>}
-            {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>進捗単位
-          <select value={unit} onChange={e => setUnit(e.target.value)}>
-            {!UNITS.includes(unit) && <option>{unit}</option>}
-            {UNITS.map(u => <option key={u}>{u}</option>)}
-          </select>
-        </label>
-        <label>進捗 <input type="text" inputMode="decimal" value={progressText} onChange={e => setProgressText(e.target.value)} placeholder="例: 11.1" /></label>
-        <label>最大 <input type="text" inputMode="decimal" value={maxText} onChange={e => setMaxText(e.target.value)} placeholder="空欄 = 未確認" /></label>
-        <label>最終チェック日 <input type="date" value={checkedDate} onChange={e => setCheckedDate(e.target.value)} /></label>
-        <label>最終進捗日 <input type="date" value={progressDate} onChange={e => setProgressDate(e.target.value)} /></label>
-        <label className="wide">メモ <input type="text" value={memo} onChange={e => setMemo(e.target.value)} /></label>
-      </div>
-      <div className="flagRow">
-        <label><input type="checkbox" checked={favorite} onChange={e => setFavorite(e.target.checked)} /> お気に入り</label>
-        <label><input type="checkbox" checked={isCompleted} onChange={e => setIsCompleted(e.target.checked)} /> 完結</label>
-        <label><input type="checkbox" checked={hasAdult} onChange={e => setHasAdult(e.target.checked)} /> アダルト</label>
-        <label><input type="checkbox" checked={isHidden} onChange={e => setIsHidden(e.target.checked)} /> 非表示</label>
-      </div>
-      <p className="note">進捗を変えると最終進捗日、最大を変えると最終チェック日が自動で今日になります（日付を自分で変えた場合はそちら優先）。</p>
-      {formError && <p className="error" role="alert">{formError}</p>}
-      <div className="modalActions">
-        <button className="btn" onClick={onCancel}>キャンセル</button>
-        <button className="btn btnPrimary" onClick={submit}>保存する</button>
+      <div onKeyDown={onFormKeyDown}>
+        <div className="formGrid">
+          <label className="wide">タイトル <input type="text" value={title} onChange={e => setTitle(e.target.value)} /></label>
+          {similar.length > 0 && (
+            <p className="note wide">似たタイトルが登録済みです: {similar.map(w => `「${w.title}」（${w.category}）`).join('、')}。別の作品であれば、そのまま登録できます。</p>
+          )}
+          <label>カテゴリ
+            <select value={category} onChange={e => setCategory(e.target.value)}>
+              {!CATEGORIES.includes(category) && <option>{category}</option>}
+              {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label>進捗単位
+            <select value={unit} onChange={e => setUnit(e.target.value)}>
+              {!UNITS.includes(unit) && <option>{unit}</option>}
+              {UNITS.map(u => <option key={u}>{u}</option>)}
+            </select>
+          </label>
+          <label>進捗 <input type="text" inputMode="decimal" value={progressText} onChange={e => setProgressText(e.target.value)} placeholder="例: 11.1" /></label>
+          <label>最大 <input type="text" inputMode="decimal" value={maxText} onChange={e => setMaxText(e.target.value)} placeholder="空欄 = 未確認" /></label>
+          <label>最終チェック日 <input type="date" value={checkedDate} onChange={e => setCheckedDate(e.target.value)} /></label>
+          <label>最終進捗日 <input type="date" value={progressDate} onChange={e => setProgressDate(e.target.value)} /></label>
+          <label className="wide">メモ <input type="text" value={memo} onChange={e => setMemo(e.target.value)} /></label>
+        </div>
+        <div className="flagRow">
+          <label><input type="checkbox" checked={favorite} onChange={e => setFavorite(e.target.checked)} /> お気に入り</label>
+          <label><input type="checkbox" checked={isCompleted} onChange={e => setIsCompleted(e.target.checked)} /> 完結</label>
+          <label><input type="checkbox" checked={hasAdult} onChange={e => setHasAdult(e.target.checked)} /> アダルト</label>
+          <label><input type="checkbox" checked={isHidden} onChange={e => setIsHidden(e.target.checked)} /> 非表示</label>
+        </div>
+        <p className="note">進捗を変えると最終進捗日、最大を変えると最終チェック日が自動で今日になります（日付を自分で変えた場合はそちら優先）。</p>
+        {formError && <p className="error" role="alert">{formError}</p>}
+        <div className="modalActions">
+          <button className="btn" onClick={onCancel}>キャンセル</button>
+          <button className="btn btnPrimary" onClick={submit}>保存する</button>
+        </div>
       </div>
     </Modal>
   );
