@@ -163,12 +163,16 @@ body {
   text-align: center;
 }
 
-/* クラウドプロバイダの公式ロゴ（ボタン内） */
+/* クラウドプロバイダの公式ロゴ（ボタン内）。外寸はチップの有無や
+   テーマで変わらないよう、常にチップ込みの 24px で固定する
+   （ロゴの見た目は 18px のまま）。チップが無い場所では余白が
+   透明になるだけで、ボタンの大きさやロゴの位置は揃う */
 .providerLogo {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
-  vertical-align: -4px;
+  padding: 3px;
+  vertical-align: -7px;
   margin-right: 6px;
 }
 
@@ -179,15 +183,11 @@ body {
 
 /* 背景色とロゴの色が被る場所では、ロゴ自体は変えず下に白いチップを敷く。
    色地の主ボタン（クラウドに保存）は常時、ダークテーマでは地が暗くなる
-   ため全てのロゴが対象。チップ込みで 24px、ロゴの見た目は 18px のまま */
+   ため全てのロゴが対象。ここでは背景色だけを切り替える */
 .btnPrimary .providerLogo,
 :root[data-theme="dark"] .providerLogo {
   background: #ffffff;
   border-radius: 6px;
-  width: 24px;
-  height: 24px;
-  padding: 3px;
-  vertical-align: -7px;
 }
 
 /* 設定ボタン（右上） — 他ツールと同じパターン */
