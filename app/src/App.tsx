@@ -224,7 +224,8 @@ function EditForm({ initial, isNew, existingWorks, onSave, onCancel }: EditFormP
   const [title, setTitle] = useState(initial.title);
   const [category, setCategory] = useState(initial.category);
   const [unit, setUnit] = useState(initial.unit);
-  const [progressText, setProgressText] = useState(formatX10(initial.progressX10));
+  // 進捗が0のときは空欄で開く（空欄のまま保存しても0として扱われる）
+  const [progressText, setProgressText] = useState(initial.progressX10 === 0 ? '' : formatX10(initial.progressX10));
   const [maxText, setMaxText] = useState(formatX10(initial.maxX10));
   const [favorite, setFavorite] = useState(initial.favorite);
   const [isCompleted, setIsCompleted] = useState(initial.isCompleted);
@@ -234,6 +235,8 @@ function EditForm({ initial, isNew, existingWorks, onSave, onCancel }: EditFormP
   const [progressDate, setProgressDate] = useState(initial.lastProgressDate ?? '');
   const [memo, setMemo] = useState(initial.memo);
   const [formError, setFormError] = useState<string | null>(null);
+  // 日付の自動更新の説明は常時表示せず、?ボタンで開いたときだけ出す
+  const [showDateHelp, setShowDateHelp] = useState(false);
   // 新規登録のときだけ、似たタイトルの既存作品を知らせる（登録自体は妨げない）。
   const similar = useMemo(
     () => (isNew ? findSimilarTitles(existingWorks, title) : []),
@@ -300,7 +303,12 @@ function EditForm({ initial, isNew, existingWorks, onSave, onCancel }: EditFormP
           <label><input type="checkbox" checked={hasAdult} onChange={e => setHasAdult(e.target.checked)} /> アダルト</label>
           <label><input type="checkbox" checked={isHidden} onChange={e => setIsHidden(e.target.checked)} /> 非表示</label>
         </div>
-        <p className="note">進捗を変えると最終進捗日、最大を変えると最終チェック日が自動で今日になります（日付を自分で変えた場合はそちら優先）。</p>
+        <div className="helpRow">
+          <button type="button" className="helpBtn" aria-expanded={showDateHelp} aria-label="進捗と日付の自動更新について" title="進捗と日付の自動更新について" onClick={() => setShowDateHelp((v) => !v)}>?</button>
+          {showDateHelp && (
+            <p className="helpBubble">進捗を変えると最終進捗日、最大を変えると最終チェック日が自動で今日になります（日付を自分で変えた場合はそちら優先）。</p>
+          )}
+        </div>
         {formError && <p className="error" role="alert">{formError}</p>}
         <div className="modalActions">
           <button className="btn" onClick={onCancel}>キャンセル</button>
