@@ -1024,6 +1024,44 @@ body {
     display: none;
   }
 
+  /* ヘッダーは1行に収める: 折り返しをやめ、ボタン類を少し詰める
+     （ロゴのチップ固定でクラウドボタンが広がり、一般的なスマホ幅で
+     2行に折り返すようになっていたため） */
+  .appHeader {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .headerActions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .cloudBtns {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .cloudBtn {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  .cloudBtnIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .settingsBtn {
+    width: 36px;
+    height: 36px;
+  }
+
   .searchFab {
     display: flex;
     align-items: center;
