@@ -177,6 +177,19 @@ body {
   vertical-align: 0;
 }
 
+/* 背景色とロゴの色が被る場所では、ロゴ自体は変えず下に白いチップを敷く。
+   色地の主ボタン（クラウドに保存）は常時、ダークテーマでは地が暗くなる
+   ため全てのロゴが対象。チップ込みで 24px、ロゴの見た目は 18px のまま */
+.btnPrimary .providerLogo,
+:root[data-theme="dark"] .providerLogo {
+  background: #ffffff;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  vertical-align: -7px;
+}
+
 /* 設定ボタン（右上） — 他ツールと同じパターン */
 .settingsBtn {
   width: 40px;
