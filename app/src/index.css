@@ -80,6 +80,13 @@
   box-sizing: border-box;
 }
 
+/* スマホで最上部を下に引っ張ったときの「引っ張ってリロード」を無効化する（誤爆防止）。
+   縦方向だけ止めるので、横スワイプの戻る／進むはそのまま */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   margin: 0;
   background: var(--bg);
